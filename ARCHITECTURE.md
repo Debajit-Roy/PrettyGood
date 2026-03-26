@@ -1,0 +1,5 @@
+# Architecture
+
+The bot uses a simple request/response call flow centered on Twilio Voice. For each test run, the CLI creates an outbound call to the configured assessment number, injects a scenario prompt through TwiML `Say`, keeps the line open briefly with `Pause`, and enables recording. After the call ends, the script polls Twilio for the recording resource, downloads the MP3 to local storage, and writes a metadata file with call/recording identifiers and URL for traceability.
+
+Transcription is decoupled from calling logic. The transcription module takes a local audio path and sends it to OpenAI Whisper (`whisper-1`), then stores UTF-8 text output in `transcripts/`. Batch mode stitches both parts together: it iterates through scenario prompts (appointments, refills, office-hours, and edge cases), places calls, transcribes each result, and writes a CSV manifest mapping scenario to call SID, recording SID, file paths, and transcript location. This keeps the code modular while staying minimal and runnable.

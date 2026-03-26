@@ -1,0 +1,31 @@
+# Environment
+.env
+.env.local
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Call artifacts (keep transcripts in repo for submission)
+transcripts/*.json
+transcripts/*.wav
+transcripts/*.mp3
+!transcripts/.gitkeep
+
+recordings/*
+!recordings/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
