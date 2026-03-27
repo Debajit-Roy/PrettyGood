@@ -8,6 +8,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
+from requests import RequestException
 from twilio.rest import Client
 from twilio.twiml.voice_response import VoiceResponse
 
@@ -23,8 +24,18 @@ def _client() -> Client:
 def _wait_for_call_done(client: Client, call_sid: str, timeout: float = 600) -> str:
     """Poll until call finishes; return final status."""
     t0 = time.time()
+    consecutive_errors = 0
     while time.time() - t0 < timeout:
-        c = client.calls(call_sid).fetch()
+        try:
+            c = client.calls(call_sid).fetch()
+            consecutive_errors = 0
+        except Exception:
+            consecutive_errors += 1
+            # Twilio API/network hiccups happen during long runs; retry instead of aborting.
+            if consecutive_errors >= 8:
+                raise
+            time.sleep(min(2 + consecutive_errors, 10))
+            continue
         if c.status in ("completed", "busy", "failed", "no-answer", "canceled"):
             return str(c.status)
         time.sleep(2)
@@ -34,8 +45,17 @@ def _wait_for_call_done(client: Client, call_sid: str, timeout: float = 600) -> 
 def _wait_for_recording(client: Client, call_sid: str, timeout: float = 120):
     """Poll until at least one completed recording exists for this call."""
     t0 = time.time()
+    consecutive_errors = 0
     while time.time() - t0 < timeout:
-        recs = list(client.recordings.list(call_sid=call_sid, limit=10))
+        try:
+            recs = list(client.recordings.list(call_sid=call_sid, limit=10))
+            consecutive_errors = 0
+        except Exception:
+            consecutive_errors += 1
+            if consecutive_errors >= 8:
+                raise
+            time.sleep(min(2 + consecutive_errors, 10))
+            continue
         for rec in recs:
             if str(getattr(rec, "status", "")).lower() == "completed":
                 return rec
@@ -67,7 +87,7 @@ def download_recording_mp3(client: Client, rec, dest: Path) -> str:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(r.content)
                 return url
-            except requests.RequestException as exc:
+            except RequestException as exc:
                 last_error = exc
         time.sleep(2)
 

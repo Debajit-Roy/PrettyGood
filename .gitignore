@@ -22,6 +22,8 @@ transcripts/*.mp3
 recordings/*
 !recordings/.gitkeep
 
+sessions/
+
 # IDE
 .idea/
 .vscode/
